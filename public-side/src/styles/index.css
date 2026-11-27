@@ -1,0 +1,89 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    background-color: #FAF9F6;
+    color: #252525;
+  }
+
+  body {
+    overflow-x: hidden;
+  }
+
+  /* Custom scrollbar for premium touch */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #F1F6F4;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #BFDACD;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #326551;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-primary text-brandBg font-medium text-sm tracking-wide transition-all duration-300 hover:bg-primary-dark hover:shadow-soft active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-secondary text-brandText font-medium text-sm tracking-wide border border-secondary-dark/30 transition-all duration-300 hover:bg-secondary-dark/40 active:scale-[0.98] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-outline {
+    @apply inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-transparent text-primary border border-primary/40 font-medium text-sm tracking-wide transition-all duration-300 hover:bg-primary hover:text-brandBg hover:border-primary active:scale-[0.98];
+  }
+
+  .btn-accent {
+    @apply inline-flex items-center justify-center px-7 py-3.5 rounded-full bg-accent text-white font-medium text-sm tracking-wide transition-all duration-300 hover:bg-accent-hover hover:shadow-soft active:scale-[0.98];
+  }
+
+  .container-custom {
+    @apply max-w-7xl mx-auto px-4 sm:px-6 lg:px-8;
+  }
+
+  .section-padding {
+    @apply py-16 sm:py-20 lg:py-24;
+  }
+}
+
+/* Glassmorphism utility */
+.glass-nav {
+  background: rgba(250, 249, 246, 0.92);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+/* Image quality and render optimization */
+img {
+  text-indent: -9999px; /* Hide broken alt text box during load */
+  image-rendering: -webkit-optimize-contrast;
+  content-visibility: auto;
+}
+
+.img-furniture-card {
+  aspect-ratio: 1 / 1;
+  object-fit: cover;
+  object-position: center;
+  transition: transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+}

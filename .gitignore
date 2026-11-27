@@ -1,0 +1,11 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+!.env.sample
+.firebase/
+.vercel/
+*.log
+service-account*.json
+*-service-account*.json

@@ -1,0 +1,640 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isNonEmptyText(val, maxLen) {
+      return val is string
+        && val.size() > 0
+        && val.size() <= maxLen
+        && val.matches('.*[^ ].*');
+    }
+
+    function isOptionalText(val, maxLen) {
+      return val is string && val.size() <= maxLen;
+    }
+
+    function isValidIndianMobile(val) {
+      return val is string
+        && val.size() >= 10
+        && val.size() <= 20
+        && val.matches('^[ ()-]*([+]91|0)?[ ()-]*[6-9]([ ()-]*[0-9]){9}[ ()-]*$');
+    }
+
+    function isValidEmail(val) {
+      return val is string
+        && val.size() >= 5
+        && val.size() <= 160
+        && val.matches('^[^ @]+@[^ @]+[.][^ @]+$');
+    }
+
+    function isValidMessagePhone(val) {
+      return val is string
+        && val.size() >= 7
+        && val.size() <= 20
+        && val.matches('^[+]?[0-9 ()-]{7,20}$');
+    }
+
+    function isValidImagePath(val) {
+      return val is string
+        && val.size() <= 500
+        && val.matches('^(/images/|https://)[^ ]+$');
+    }
+
+    function isActiveAdmin() {
+      return request.auth != null
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.uid == request.auth.uid
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.role == 'admin';
+    }
+
+    function isValidProductData(productId, data) {
+      return productId.matches('^[A-Za-z0-9_-]{2,100}$')
+        && data.keys().hasAll([
+          'id',
+          'name',
+          'category',
+          'categoryName',
+          'price',
+          'image',
+          'description',
+          'inStock',
+          'visible',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'sku',
+          'description',
+          'category',
+          'categoryName',
+          'price',
+          'originalPrice',
+          'discount',
+          'image',
+          'secondaryImage',
+          'galleryImages',
+          'material',
+          'dimensions',
+          'color',
+          'colors',
+          'materials',
+          'variants',
+          'badge',
+          'stockQuantity',
+          'inStock',
+          'visible',
+          'isFeatured',
+          'isNewArrival',
+          'isBestSeller',
+          'rating',
+          'reviewsCount',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == productId
+        && isNonEmptyText(data.name, 200)
+        && isNonEmptyText(data.category, 100)
+        && isNonEmptyText(data.categoryName, 120)
+        && isNonEmptyText(data.description, 5000)
+        && isValidImagePath(data.image)
+        && (!('secondaryImage' in data) || data.secondaryImage == '' || isValidImagePath(data.secondaryImage))
+        && (!('sku' in data) || (data.sku is string && data.sku.size() <= 100))
+        && data.price is number
+        && data.price > 0
+        && data.price <= 10000000
+        && (!('originalPrice' in data) || (data.originalPrice is number && data.originalPrice >= data.price && data.originalPrice <= 10000000))
+        && (!('stockQuantity' in data) || (data.stockQuantity is int && data.stockQuantity >= 0 && data.stockQuantity <= 100000))
+        && data.inStock is bool
+        && data.visible is bool
+        && (!('isFeatured' in data) || data.isFeatured is bool)
+        && (!('isNewArrival' in data) || data.isNewArrival is bool)
+        && (!('isBestSeller' in data) || data.isBestSeller is bool)
+        && (!('colors' in data) || data.colors is list)
+        && (!('materials' in data) || data.materials is list)
+        && (!('variants' in data) || data.variants is list)
+        && (!('galleryImages' in data) || data.galleryImages is list)
+        && data.updatedAt == request.time;
+    }
+
+    function isValidCategoryData(categoryId, data) {
+      return categoryId.matches('^[A-Za-z0-9_-]{2,100}$')
+        && data.keys().hasAll([
+          'id',
+          'name',
+          'description',
+          'image',
+          'featured',
+          'visible',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id',
+          'name',
+          'tagline',
+          'description',
+          'itemCount',
+          'image',
+          'featured',
+          'visible',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.id == categoryId
+        && isNonEmptyText(data.name, 120)
+        && isNonEmptyText(data.description, 2000)
+        && isValidImagePath(data.image)
+        && data.featured is bool
+        && data.visible is bool
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminOrderStatusUpdate(prev, next) {
+      return next.diff(prev).affectedKeys().hasOnly([
+          'orderStatus',
+          'paymentStatus',
+          'paymentMethod',
+          'updatedAt',
+          'shippedAt',
+          'deliveredAt',
+          'paidAt'
+        ])
+        && next.updatedAt == request.time
+        && (!('paymentMethod' in next.diff(prev).affectedKeys()) || (prev.paymentMethod == 'COD' && next.paymentMethod == 'COD'))
+        && next.orderStatus in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled']
+        && next.paymentStatus in ['Pending', 'Paid', 'Cancelled', 'Refunded']
+        && (
+          next.orderStatus == prev.orderStatus
+          || (prev.orderStatus == 'Pending' && next.orderStatus in ['Confirmed', 'Cancelled'])
+          || (prev.orderStatus == 'Confirmed' && next.orderStatus in ['Processing', 'Cancelled'])
+          || (prev.orderStatus == 'Processing' && next.orderStatus in ['Shipped', 'Cancelled'])
+          || (prev.orderStatus == 'Shipped' && next.orderStatus == 'Delivered')
+        )
+        && (
+          next.paymentStatus == prev.paymentStatus
+          || (
+            prev.paymentStatus == 'Pending'
+            && next.paymentStatus in ['Paid', 'Cancelled']
+            && (
+              next.paymentStatus != 'Paid'
+              || (
+                prev.paymentMethod == 'COD'
+                && next.paymentMethod == 'COD'
+                && next.orderStatus != 'Cancelled'
+                && next.orderStatus == prev.orderStatus
+                && next.paidAt == request.time
+              )
+            )
+          )
+          || (
+            prev.paymentStatus == 'Paid'
+            && next.paymentStatus == 'Refunded'
+            && next.orderStatus == prev.orderStatus
+          )
+        )
+        && (!('shippedAt' in next.diff(prev).affectedKeys()) || (prev.orderStatus == 'Processing' && next.orderStatus == 'Shipped' && next.shippedAt == request.time))
+        && (!('deliveredAt' in next.diff(prev).affectedKeys()) || (prev.orderStatus == 'Shipped' && next.orderStatus == 'Delivered' && next.deliveredAt == request.time))
+        && (!('paidAt' in next.diff(prev).affectedKeys()) || (prev.paymentStatus == 'Pending' && next.paymentStatus == 'Paid' && prev.paymentMethod == 'COD' && next.paymentMethod == 'COD' && next.orderStatus != 'Cancelled' && next.orderStatus == prev.orderStatus && next.paidAt == request.time));
+    }
+
+    function isValidTopLevelOrderFields(orderId, data, maxItems) {
+      return orderId.matches('^[A-Za-z0-9_-]{3,100}$')
+        && data.keys().hasAll([
+          'orderId',
+          'customerUid',
+          'customerName',
+          'customerEmail',
+          'customerMobile',
+          'address',
+          'subtotal',
+          'delivery',
+          'estimatedTotal',
+          'paymentMethod',
+          'paymentStatus',
+          'orderStatus',
+          'createdAt',
+          'updatedAt',
+          'itemIds',
+          'itemCount'
+        ])
+        && data.keys().hasOnly([
+          'orderId',
+          'customerUid',
+          'customerName',
+          'customerEmail',
+          'customerMobile',
+          'customer',
+          'address',
+          'subtotal',
+          'delivery',
+          'estimatedTotal',
+          'paymentMethod',
+          'paymentStatus',
+          'orderStatus',
+          'createdAt',
+          'updatedAt',
+          'itemIds',
+          'itemCount',
+          'migratedFromPath'
+        ])
+        && data.orderId == orderId
+        && isNonEmptyText(data.customerUid, 128)
+        && isNonEmptyText(data.customerName, 150)
+        && isValidIndianMobile(data.customerMobile)
+        && (data.customerEmail == '' || isValidEmail(data.customerEmail))
+        && (!('customer' in data) || (
+          data.customer is map
+          && data.customer.keys().hasAll(['fullName', 'mobile'])
+          && data.customer.keys().hasOnly(['fullName', 'mobile', 'email'])
+          && data.customer.fullName == data.customerName
+          && data.customer.mobile == data.customerMobile
+          && (!('email' in data.customer) || isValidEmail(data.customer.email))
+        ))
+        && data.address is map
+        && data.address.keys().hasAll(['flatHouse', 'streetArea', 'city', 'state', 'pinCode'])
+        && data.address.keys().hasOnly(['flatHouse', 'streetArea', 'landmark', 'city', 'state', 'pinCode', 'instructions'])
+        && isNonEmptyText(data.address.flatHouse, 150)
+        && isNonEmptyText(data.address.streetArea, 200)
+        && isNonEmptyText(data.address.city, 100)
+        && isNonEmptyText(data.address.state, 100)
+        && data.address.pinCode is string
+        && data.address.pinCode.matches('^[1-9][0-9]{5}$')
+        && (!('landmark' in data.address) || isNonEmptyText(data.address.landmark, 150))
+        && (!('instructions' in data.address) || isNonEmptyText(data.address.instructions, 500))
+        && data.paymentMethod == 'COD'
+        && data.itemCount is int
+        && data.itemCount >= 1
+        && data.itemCount <= maxItems
+        && data.itemIds is list
+        && data.itemIds.size() == data.itemCount
+        && data.itemIds.toSet().size() == data.itemIds.size()
+        && data.itemIds[0] is string
+        && data.itemIds[0].matches('^[A-Za-z0-9_-]{1,100}$')
+        && data.subtotal is number
+        && data.subtotal > 0
+        && data.subtotal <= 100000000
+        && data.estimatedTotal is number
+        && data.estimatedTotal == data.subtotal
+        && data.delivery in ['FREE', 'Calculated at delivery']
+        && (!('migratedFromPath' in data) || isOptionalText(data.migratedFromPath, 300));
+    }
+
+    function isValidOrderItemFields(itemId, data) {
+      return itemId.matches('^[A-Za-z0-9_-]{1,100}$')
+        && data.keys().hasAll([
+          'productId',
+          'cartLineId',
+          'name',
+          'sku',
+          'image',
+          'selectedColor',
+          'selectedMaterial',
+          'unitPrice',
+          'quantity',
+          'lineSubtotal'
+        ])
+        && data.keys().hasOnly([
+          'productId',
+          'id',
+          'cartLineId',
+          'name',
+          'sku',
+          'image',
+          'selectedColor',
+          'selectedMaterial',
+          'unitPrice',
+          'quantity',
+          'lineSubtotal'
+        ])
+        && data.productId is string
+        && data.productId.matches('^[A-Za-z0-9_-]{1,100}$')
+        && (!('id' in data) || data.id == data.productId)
+        && isNonEmptyText(data.cartLineId, 150)
+        && isNonEmptyText(data.name, 200)
+        && isOptionalText(data.sku, 100)
+        && (data.image == '' || isValidImagePath(data.image))
+        && isOptionalText(data.selectedColor, 80)
+        && isOptionalText(data.selectedMaterial, 80)
+        && data.unitPrice is number
+        && data.unitPrice > 0
+        && data.unitPrice <= 10000000
+        && data.quantity is int
+        && data.quantity >= 1
+        && data.quantity <= 100
+        && data.lineSubtotal is number
+        && data.lineSubtotal > 0
+        && data.lineSubtotal <= 1000000000
+        && data.lineSubtotal >= (data.unitPrice * data.quantity) - 0.01
+        && data.lineSubtotal <= (data.unitPrice * data.quantity) + 0.01;
+    }
+
+    // Admin Authorization Records: admins/{adminUid}
+    match /admins/{adminUid} {
+      allow read: if request.auth != null && request.auth.uid == adminUid;
+      allow create, delete: if false;
+      allow update: if request.auth != null
+        && request.auth.uid == adminUid
+        && resource.data.uid == request.auth.uid
+        && resource.data.active == true
+        && resource.data.role == 'admin'
+        && request.resource.data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'role', 'active', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.role == resource.data.role
+        && request.resource.data.active == resource.data.active
+        && request.resource.data.createdAt == resource.data.createdAt
+        && isNonEmptyText(request.resource.data.displayName, 100)
+        && request.resource.data.updatedAt == request.time;
+    }
+
+    // Customer Profiles: customers/{uid}
+    match /customers/{userId} {
+      allow read: if (request.auth != null && request.auth.uid == userId) || isActiveAdmin();
+
+      allow create: if request.auth != null
+        && request.auth.uid == userId
+        && !exists(/databases/$(database)/documents/customers/$(userId))
+        && request.resource.data.keys().hasAll(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == userId
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.email is string
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+
+      allow update: if request.auth != null
+        && request.auth.uid == userId
+        && request.resource.data.keys().hasOnly(['uid', 'displayName', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.email == resource.data.email
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.displayName is string
+        && request.resource.data.displayName.size() > 0
+        && request.resource.data.displayName.size() <= 100
+        && request.resource.data.updatedAt == request.time;
+
+      allow delete: if false;
+
+      // Legacy Customer Orders Subcollection: kept strictly READ-ONLY until cleanup approved
+      match /orders/{orderId} {
+        allow read: if (request.auth != null && request.auth.uid == userId) || isActiveAdmin();
+        allow create, update, delete: if false;
+
+        match /items/{itemId} {
+          allow read: if (request.auth != null && request.auth.uid == userId) || isActiveAdmin();
+          allow create, update, delete: if false;
+        }
+      }
+    }
+
+    // Primary Top-Level Orders Collection: orders/{orderId}
+    match /orders/{orderId} {
+      // Single-doc get allows missing-doc lookups for authenticated owner so Order Not Found renders cleanly;
+      // list requires customerUid == auth.uid or active admin so customers cannot enumerate other orders.
+      allow get: if isActiveAdmin()
+        || (request.auth != null && (resource == null || resource.data.customerUid == request.auth.uid));
+      allow list: if isActiveAdmin()
+        || (request.auth != null && resource.data.customerUid == request.auth.uid);
+
+      // Authenticated customer creates a fresh COD Pending order only for their own UID,
+      // OR verified active admin executes one-time non-overwriting migration of an existing legacy order.
+      allow create: if (
+        request.auth != null
+        && request.resource.data.customerUid == request.auth.uid
+        && !('migratedFromPath' in request.resource.data)
+        && request.resource.data.orderStatus == 'Pending'
+        && request.resource.data.paymentStatus == 'Pending'
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && isValidTopLevelOrderFields(orderId, request.resource.data, 8)
+      ) || (
+        isActiveAdmin()
+        && !exists(/databases/$(database)/documents/orders/$(orderId))
+        && request.resource.data.orderStatus in ['Pending', 'Confirmed', 'Processing', 'Shipped', 'Delivered', 'Cancelled']
+        && request.resource.data.paymentStatus in ['Pending', 'Paid', 'Cancelled', 'Refunded']
+        && (request.resource.data.paymentStatus != 'Paid' || request.resource.data.orderStatus == 'Delivered')
+        && exists(/databases/$(database)/documents/customers/$(request.resource.data.customerUid)/orders/$(orderId))
+        && isValidTopLevelOrderFields(orderId, request.resource.data, 100)
+      );
+
+      // Customers cannot update/delete submitted orders; active admins can only apply valid fulfillment/payment transitions.
+      allow update: if isActiveAdmin()
+        && isValidAdminOrderStatusUpdate(resource.data, request.resource.data);
+      allow delete: if false;
+
+      // Top-Level Order Line Item Snapshots: orders/{orderId}/items/{itemId}
+      match /items/{itemId} {
+        allow read: if isActiveAdmin()
+          || (
+            request.auth != null
+            && exists(/databases/$(database)/documents/orders/$(orderId))
+            && get(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
+          );
+
+        allow create: if (
+          request.auth != null
+          && !exists(/databases/$(database)/documents/orders/$(orderId))
+          && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerUid == request.auth.uid
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.orderId == orderId
+          && getAfter(/databases/$(database)/documents/orders/$(orderId)).data.createdAt == request.time
+          && itemId in getAfter(/databases/$(database)/documents/orders/$(orderId)).data.itemIds
+          && isValidOrderItemFields(itemId, request.resource.data)
+        ) || (
+          isActiveAdmin()
+          && !exists(/databases/$(database)/documents/orders/$(orderId)/items/$(itemId))
+          && existsAfter(/databases/$(database)/documents/orders/$(orderId))
+          && exists(/databases/$(database)/documents/customers/$(getAfter(/databases/$(database)/documents/orders/$(orderId)).data.customerUid)/orders/$(orderId))
+          && itemId in getAfter(/databases/$(database)/documents/orders/$(orderId)).data.itemIds
+          && isValidOrderItemFields(itemId, request.resource.data)
+        );
+
+        allow update, delete: if false;
+      }
+    }
+
+    // Products Catalog: products/{productId}
+    match /products/{productId} {
+      allow read: if (resource == null || resource.data.visible == true) || isActiveAdmin();
+      allow create: if isActiveAdmin()
+        && isValidProductData(productId, request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isActiveAdmin()
+        && isValidProductData(productId, request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isActiveAdmin();
+    }
+
+    // Categories Catalog: categories/{categoryId}
+    match /categories/{categoryId} {
+      allow read: if (resource == null || resource.data.visible == true) || isActiveAdmin();
+      allow create: if isActiveAdmin()
+        && isValidCategoryData(categoryId, request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isActiveAdmin()
+        && isValidCategoryData(categoryId, request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+      allow delete: if isActiveAdmin();
+    }
+
+    // Storefront Configuration: storeSettings/{settingId}
+    match /storeSettings/{settingId} {
+      allow read: if settingId == 'storefront' || isActiveAdmin();
+      allow create: if isActiveAdmin()
+        && settingId == 'storefront'
+        && request.resource.data.keys().hasAll([
+          'storeName', 'freeDeliveryThreshold', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'storeName', 'conciergePhone', 'conciergeEmail', 'freeDeliveryThreshold', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyText(request.resource.data.storeName, 120)
+        && (!('conciergePhone' in request.resource.data) || isNonEmptyText(request.resource.data.conciergePhone, 40))
+        && (!('conciergeEmail' in request.resource.data) || isValidEmail(request.resource.data.conciergeEmail))
+        && request.resource.data.freeDeliveryThreshold is int
+        && request.resource.data.freeDeliveryThreshold >= 0
+        && request.resource.data.freeDeliveryThreshold <= 1000000
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isActiveAdmin()
+        && settingId == 'storefront'
+        && request.resource.data.keys().hasAll([
+          'storeName', 'freeDeliveryThreshold', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'storeName', 'conciergePhone', 'conciergeEmail', 'freeDeliveryThreshold', 'createdAt', 'updatedAt'
+        ])
+        && isNonEmptyText(request.resource.data.storeName, 120)
+        && (!('conciergePhone' in request.resource.data) || isNonEmptyText(request.resource.data.conciergePhone, 40))
+        && (!('conciergeEmail' in request.resource.data) || isValidEmail(request.resource.data.conciergeEmail))
+        && request.resource.data.freeDeliveryThreshold is int
+        && request.resource.data.freeDeliveryThreshold >= 0
+        && request.resource.data.freeDeliveryThreshold <= 1000000
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if false;
+    }
+
+    // Verified active admins may read order item docs across collection-group reference checks
+    match /{path=**}/items/{itemId} {
+      allow read: if isActiveAdmin();
+    }
+
+    // Customer Contact Messages: messages/{messageId}
+    function isValidPublicContactMessage(messageId, data) {
+      return messageId.matches('^[A-Za-z0-9_-]{4,100}$')
+        && data.keys().hasAll([
+          'messageId',
+          'name',
+          'email',
+          'subject',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'messageId',
+          'customerUid',
+          'name',
+          'email',
+          'phone',
+          'subject',
+          'studio',
+          'message',
+          'status',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.messageId == messageId
+        && (
+          !('customerUid' in data)
+          || (request.auth != null && data.customerUid == request.auth.uid)
+        )
+        && isNonEmptyText(data.name, 120)
+        && isValidEmail(data.email)
+        && (!('phone' in data) || data.phone == '' || isValidMessagePhone(data.phone))
+        && isNonEmptyText(data.subject, 160)
+        && (!('studio' in data) || isOptionalText(data.studio, 120))
+        && isNonEmptyText(data.message, 3000)
+        && data.status == 'New'
+        && data.createdAt == request.time
+        && data.updatedAt == request.time;
+    }
+
+    function isValidAdminMessageUpdate(prev, next) {
+      return next.diff(prev).affectedKeys().hasOnly([
+          'status',
+          'updatedAt',
+          'readAt',
+          'respondedAt',
+          'closedAt'
+        ])
+        && next.updatedAt == request.time
+        && next.status in ['New', 'In Progress', 'Responded', 'Closed']
+        && (
+          next.status == prev.status
+          || (prev.status == 'New' && next.status in ['In Progress', 'Responded', 'Closed'])
+          || (prev.status == 'In Progress' && next.status in ['Responded', 'Closed'])
+          || (prev.status == 'Responded' && next.status == 'Closed')
+          || (prev.status == 'Closed' && next.status == 'In Progress')
+        )
+        && (!('readAt' in next.diff(prev).affectedKeys()) || (!('readAt' in prev) && next.readAt == request.time))
+        && (!('respondedAt' in next.diff(prev).affectedKeys()) || (next.status == 'Responded' && next.respondedAt == request.time))
+        && (!('closedAt' in next.diff(prev).affectedKeys()) || (next.status == 'Closed' && next.closedAt == request.time));
+    }
+
+    match /messages/{messageId} {
+      allow get: if isActiveAdmin()
+        || (
+          request.auth != null
+          && resource != null
+          && ('customerUid' in resource.data)
+          && resource.data.customerUid == request.auth.uid
+        );
+      allow list: if isActiveAdmin()
+        || (
+          request.auth != null
+          && ('customerUid' in resource.data)
+          && resource.data.customerUid == request.auth.uid
+        );
+      allow create: if !exists(/databases/$(database)/documents/messages/$(messageId))
+        && isValidPublicContactMessage(messageId, request.resource.data);
+      allow update: if isActiveAdmin()
+        && isValidAdminMessageUpdate(resource.data, request.resource.data);
+      allow delete: if false;
+
+      // Private Internal Administrator Notes: strictly admin-only
+      match /notes/{noteId} {
+        allow read, delete: if isActiveAdmin();
+        allow create: if isActiveAdmin()
+          && noteId.matches('^[A-Za-z0-9_-]{3,100}$')
+          && request.resource.data.keys().hasAll(['noteId', 'note', 'authorUid', 'authorName', 'authorEmail', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['noteId', 'note', 'authorUid', 'authorName', 'authorEmail', 'createdAt'])
+          && request.resource.data.noteId == noteId
+          && isNonEmptyText(request.resource.data.note, 2000)
+          && request.resource.data.authorUid == request.auth.uid
+          && isNonEmptyText(request.resource.data.authorName, 120)
+          && isOptionalText(request.resource.data.authorEmail, 160)
+          && request.resource.data.createdAt == request.time;
+        allow update: if false;
+      }
+    }
+
+    // Deny all other collections and documents by default
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

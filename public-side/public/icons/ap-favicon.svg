@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" fill="none">
+  <!-- Deep Botanical Timber Tile -->
+  <rect width="100" height="100" rx="22" fill="#244B3C" />
+  <!-- Fine Chamfered Brass Joinery Border -->
+  <rect x="8.5" y="8.5" width="83" height="83" rx="15" stroke="#B99A62" stroke-width="1.8" stroke-opacity="0.72" />
+
+  <!-- Left Architectural 'A' Framing Truss -->
+  <path d="M23 71L39 27L52 63" stroke="#FAF9F6" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+  <!-- Brass Inlaid Cross-Stretcher Bar for 'A' -->
+  <path d="M29.5 54H46.5" stroke="#B99A62" stroke-width="3.8" stroke-linecap="round" />
+
+  <!-- Interlocking Sculpted 'P' Sharing Central Stile -->
+  <path d="M52 71V27H64.5C73.5 27 79 32.2 79 40.5C79 48.8 73.5 54 64.5 54H52" stroke="#FAF9F6" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+
+  <!-- Grounding Architectural Brass Plinth & Joinery Pin -->
+  <path d="M23 79H67" stroke="#B99A62" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.88" />
+  <circle cx="75.5" cy="79" r="3" fill="#B99A62" />
+</svg>

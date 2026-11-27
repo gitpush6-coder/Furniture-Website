@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#244B3C" />
+    <title>Offline | AP Furniture</title>
+    <style>
+      :root {
+        color-scheme: light;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        min-height: 100vh;
+        font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        background-color: #FAF9F6;
+        color: #252525;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 1.5rem;
+        line-height: 1.5;
+      }
+      .card {
+        width: 100%;
+        max-width: 32rem;
+        background: #ffffff;
+        border: 1px solid #EAE4D8;
+        border-radius: 1.5rem;
+        padding: 2rem 1.75rem;
+        text-align: center;
+        box-shadow: 0 10px 30px -4px rgba(36, 75, 60, 0.08);
+      }
+      .badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        padding: 0.3rem 0.75rem;
+        border-radius: 9999px;
+        background: #F6F3ED;
+        border: 1px solid #D5CBB9;
+        color: #244B3C;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        margin-top: 1.25rem;
+      }
+      h1 {
+        margin: 0.9rem 0 0.6rem;
+        font-family: Georgia, "Times New Roman", serif;
+        font-size: 1.75rem;
+        color: #244B3C;
+        line-height: 1.2;
+      }
+      p {
+        margin: 0 auto 1.25rem;
+        color: #626262;
+        font-size: 0.95rem;
+        max-width: 26rem;
+      }
+      .note {
+        background: #F6F3ED;
+        border-radius: 1rem;
+        padding: 0.9rem 1rem;
+        text-align: left;
+        font-size: 0.85rem;
+        color: #252525;
+        margin-bottom: 1.5rem;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        justify-content: center;
+      }
+      button,
+      a {
+        appearance: none;
+        border: 0;
+        cursor: pointer;
+        border-radius: 9999px;
+        padding: 0.8rem 1.5rem;
+        font-size: 0.875rem;
+        font-weight: 600;
+        text-decoration: none;
+        transition: opacity 0.15s ease;
+      }
+      .btn-retry {
+        background: #244B3C;
+        color: #FAF9F6;
+      }
+      .btn-home {
+        background: #EAE4D8;
+        color: #252525;
+      }
+      button:hover,
+      a:hover {
+        opacity: 0.92;
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card" role="main">
+      <svg width="68" height="68" viewBox="0 0 100 100" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="AP Furniture">
+        <rect width="100" height="100" rx="22" fill="#244B3C" />
+        <rect x="8.5" y="8.5" width="83" height="83" rx="15" stroke="#B99A62" stroke-width="1.8" stroke-opacity="0.72" />
+        <path d="M23 71L39 27L52 63" stroke="#FAF9F6" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M29.5 54H46.5" stroke="#B99A62" stroke-width="3.8" stroke-linecap="round" />
+        <path d="M52 71V27H64.5C73.5 27 79 32.2 79 40.5C79 48.8 73.5 54 64.5 54H52" stroke="#FAF9F6" stroke-width="5.2" stroke-linecap="round" stroke-linejoin="round" />
+        <path d="M23 79H67" stroke="#B99A62" stroke-width="2.6" stroke-linecap="round" stroke-opacity="0.88" />
+        <circle cx="75.5" cy="79" r="3" fill="#B99A62" />
+      </svg>
+
+      <div>
+        <span class="badge">You Are Offline</span>
+      </div>
+
+      <h1>Connection Unavailable</h1>
+      <p>
+        AP Furniture requires an active internet connection to load live catalogue pricing, place Cash on Delivery orders, or check order and message statuses.
+      </p>
+
+      <div class="note">
+        <strong>How to reconnect:</strong> Check your Wi-Fi or mobile data settings, then select <strong>Retry Connection</strong> below. Your saved shopping bag stays preserved in this browser.
+      </div>
+
+      <div class="actions">
+        <button type="button" class="btn-retry" id="retryBtn">Retry Connection</button>
+        <a href="/" class="btn-home">Return to Storefront</a>
+      </div>
+    </main>
+
+    <script>
+      document.getElementById('retryBtn').addEventListener('click', function () {
+        window.location.reload();
+      });
+      window.addEventListener('online', function () {
+        window.location.reload();
+      });
+    </script>
+  </body>
+</html>
