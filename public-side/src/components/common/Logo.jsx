@@ -1,6 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 
+const ADMIN_SHORTCUT_CLICKS = 5;
+const ADMIN_SHORTCUT_WINDOW_MS = 3000;
+let consecutiveLogoClicks = 0;
+let lastLogoClickTime = 0;
+
 /**
  * Unified AP Furniture brand lockup combining an architectural timber-joinery
  * AP monogram SVG with serif + spaced sans wordmark tailored for light and dark surfaces.
@@ -10,12 +15,35 @@ export const Logo = ({
   className = '',
   showTagline = true,
   compactOnMobile = false,
+  onClick,
 }) => {
   const isLight = variant === 'light';
+
+  const handleLogoClick = (event) => {
+    const now = Date.now();
+    if (now - lastLogoClickTime > ADMIN_SHORTCUT_WINDOW_MS) {
+      consecutiveLogoClicks = 0;
+    }
+    lastLogoClickTime = now;
+    consecutiveLogoClicks += 1;
+
+    if (consecutiveLogoClicks >= ADMIN_SHORTCUT_CLICKS) {
+      event.preventDefault();
+      consecutiveLogoClicks = 0;
+      lastLogoClickTime = 0;
+      window.location.assign('/admin/');
+      return;
+    }
+
+    if (typeof onClick === 'function') {
+      onClick(event);
+    }
+  };
 
   return (
     <Link
       to="/"
+      onClick={handleLogoClick}
       className={`inline-flex items-center ${
         compactOnMobile ? 'gap-2 sm:gap-3' : 'gap-3'
       } group select-none min-w-0 lg:shrink-0 ${className}`}

@@ -1,0 +1,12 @@
+{
+  "name": "ap-furniture-deployment",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build-combined.mjs",
+    "vercel-build": "node scripts/build-combined.mjs",
+    "build:public": "npm --prefix public-side run build",
+    "build:admin": "npm --prefix admin-side run build"
+  }
+}

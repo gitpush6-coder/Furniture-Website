@@ -56,9 +56,13 @@ const isFirebaseOrAuthRequest = (url) =>
   url.pathname.startsWith('/securetoken') ||
   url.pathname.startsWith('/google.firestore');
 
-// 1. Strict NetworkOnly boundary for all Firebase Auth / Firestore / Token requests (GET or otherwise)
+const isAdminPathRequest = (url) =>
+  url.origin === self.location.origin &&
+  (url.pathname === '/admin' || url.pathname.startsWith('/admin/'));
+
+// 1. Strict NetworkOnly boundary for all Firebase Auth / Firestore / Token / Admin portal requests
 registerRoute(
-  ({ url }) => isFirebaseOrAuthRequest(url),
+  ({ url }) => isFirebaseOrAuthRequest(url) || isAdminPathRequest(url),
   new NetworkOnly()
 );
 
@@ -80,7 +84,8 @@ registerRoute(
   ({ request, url }) =>
     request.method === 'GET' &&
     request.mode === 'navigate' &&
-    !isFirebaseOrAuthRequest(url),
+    !isFirebaseOrAuthRequest(url) &&
+    !isAdminPathRequest(url),
   async ({ event, request, url }) => {
     // Serving static /offline.html explicitly when requested
     if (url.pathname === '/offline.html') {
